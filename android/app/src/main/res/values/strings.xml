@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ad">Gece Ekranı</string>
+    <string name="ad">Nil Vera</string>
     <!-- Uygulama sadece bu adresi açar; ekranın kendisi oradan güncellenir -->
     <string name="adres">https://alihanylmz.github.io/gece-ekrani/?tv=1</string>
 </resources>
