@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Gece Ekranı Yönetim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120d17;--pan:#1c1524;--ink:#fff8ef;--soft:rgba(255,248,239,.66);--line:rgba(255,255,255,.12);--gold:#ffd9a0;--red:#ff9c8f}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;padding:20px max(16px,4vw) 60px}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-family:"Dancing Script",cursive;color:var(--gold);font-size:46px;line-height:1.1}
+.ust{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+section{background:var(--pan);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+h2{font-size:19px;margin-bottom:4px}
+h3{font-size:15px;margin:16px 0 6px;color:var(--soft);font-weight:600}
+.ac{color:var(--soft);font-size:14px;margin-bottom:10px}
+label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0d0a11;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea.el{font-family:"Dancing Script",cursive;font-size:22px;min-height:70px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--gold);border-color:transparent}
+button,.yukle{font:inherit;font-weight:800;border:0;border-radius:999px;padding:10px 20px;background:var(--gold);color:#2a1a10;cursor:pointer;display:inline-block}
+button.ince{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+button.sil{background:transparent;color:var(--red);border:1px solid rgba(255,156,143,.4);padding:5px 12px;font-size:13px;font-weight:600}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.iki{grid-template-columns:1fr}}
+.satir{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:8px}
+.foto{position:relative;border-radius:12px;overflow:hidden;background:#0d0a11;aspect-ratio:4/5}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.foto .etiket{position:absolute;left:6px;top:6px;background:var(--gold);color:#2a1a10;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px}
+.foto .sil{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.6)}
+.liste{display:grid;gap:8px;margin-top:6px}
+.oge{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.oge .yazi{min-width:0;overflow-wrap:anywhere}
+.oge .yazi.el{font-family:"Dancing Script",cursive;font-size:20px;line-height:1.25}
+.oge small{display:block;color:var(--gold);font-family:Nunito;font-size:12px;font-weight:800}
+.bos{color:var(--soft);font-size:14px}
+.durum{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2b2133;border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:92vw}
+.durum.gor{opacity:1}
+#girisKutu{max-width:380px;margin:12vh auto 0;text-align:center}
+#girisKutu input{margin-bottom:10px}
+#hata{color:var(--red);min-height:1.5em;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="girisKutu" hidden>
+  <h1>Gece Ekranı</h1>
+  <p class="ac" style="margin:8px 0 18px">Yönetim girişi</p>
+  <form id="girisForm">
+    <input id="eposta" type="email" placeholder="E-posta" autocomplete="username" required>
+    <input id="sifre" type="password" placeholder="Şifre" autocomplete="current-password" required>
+    <div id="hata"></div>
+    <button type="submit" style="width:100%">Giriş yap</button>
+  </form>
+</div>
+
+<div id="panel" hidden>
+  <div class="ust"><h1 id="baslik">Gece Ekranı</h1><button class="ince" id="cikis">Çıkış</button></div>
+  <p class="ac">Tarih verdiğin fotoğraf ve not sadece o gün çıkar. Tarihsiz olanlar havuza girer, TV her gün havuzdan rastgele birini seçer.</p>
+
+  <section>
+    <h2>Bebek</h2>
+    <div class="iki">
+      <div><label for="ad">Adı (kartta el yazısıyla)</label><input id="ad"></div>
+      <div><label for="dogum">Doğum tarihi</label><input id="dogum" type="date"></div>
+    </div>
+    <div class="satir"><button id="adKaydet">Kaydet</button></div>
+  </section>
+
+  <section>
+    <h2>Annesine notlar</h2>
+    <label for="notMetin">Yeni not</label>
+    <textarea id="notMetin" class="el" placeholder="Anneciğim, seninle dünya daha sıcak."></textarea>
+    <div class="iki">
+      <div><label for="notTarih">Belirli bir gün (boş = havuza)</label><input id="notTarih" type="date"></div>
+      <div style="align-self:end"><button id="notEkle" style="width:100%">Notu ekle</button></div>
+    </div>
+    <h3>Tarihli notlar</h3><div class="liste" id="notTarihli"></div>
+    <h3>Havuz</h3><div class="liste" id="notHavuz"></div>
+    <p class="ac" style="margin-top:8px">Havuz boşken hazır sözlerden biri çıkar.</p>
+  </section>
+
+  <section>
+    <h2>Fotoğraflar</h2>
+    <div class="iki">
+      <div><label for="fotoTarih">Belirli bir gün (boş = havuza)</label><input id="fotoTarih" type="date"></div>
+      <div style="align-self:end"><label class="yukle" for="dosya" style="text-align:center;width:100%;margin:0;color:#2a1a10">Fotoğraf seç ve yükle</label></div>
+    </div>
+    <input id="dosya" type="file" accept="image/*" multiple hidden>
+    <p class="ac" id="fotoDurum" style="margin-top:8px"></p>
+    <h3>Tarihli</h3><div class="grid" id="fotoTarihli"></div>
+    <h3>Havuz</h3><div class="grid" id="fotoHavuz"></div>
+  </section>
+
+  <section>
+    <h2>Müzik</h2>
+    <p class="ac">Kendi ses dosyaların (mp3, m4a). Kendi sesinizden ninni, ya da Musopen gibi yerlerden indirdiğin telifsiz klasik kayıtlar. TV'de seçilen liste karışık sırayla çalar.</p>
+    <div class="iki">
+      <div><label for="mListe">Liste</label><select id="mListe"><option value="ninni">Ninni</option><option value="klasik">Klasik</option><option value="caz">Caz</option></select></div>
+      <div style="align-self:end"><label class="yukle" for="mDosya" style="text-align:center;width:100%;margin:0;color:#2a1a10">Şarkı seç ve yükle</label></div>
+    </div>
+    <input id="mDosya" type="file" accept="audio/*" multiple hidden>
+    <p class="ac" id="mDurum" style="margin-top:8px"></p>
+    <div class="liste" id="muzikler"></div>
+  </section>
+
+  <section>
+    <h2>Görüntüler</h2>
+    <p class="ac">TV'de tam ekran dönen sakin videolar. Müziksiz olanları seç; müzik yukarıdaki listeden gelir.</p>
+    <div class="iki">
+      <div><label for="vListe">Görüntü</label><select id="vListe"><option value="somine">Şömine</option><option value="yagmur">Yağmur</option><option value="doga">Orman &amp; Dere</option></select></div>
+      <div><label for="vLink">YouTube linki</label><input id="vLink" placeholder="https://youtu.be/..."></div>
+    </div>
+    <div class="satir"><button id="vEkle">Ekle</button></div>
+    <div class="liste" id="videolar"></div>
+  </section>
+</div>
+</div>
+<div class="durum" id="durum"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const C=window.GECE||{};
+if(!C.supabaseUrl||C.supabaseUrl.startsWith("BURAYA")){document.body.innerHTML='<p style="padding:40px">config.js henüz doldurulmadı.</p>';throw 0}
+const sb=window.supabase.createClient(C.supabaseUrl,C.supabaseKey);
+const trBugun=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const tarihYaz=iso=>{const [y,m,d]=iso.split("-").map(Number);return new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(Date.UTC(y,m-1,d)))};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let tid; function durum(m){$("durum").textContent=m;$("durum").classList.add("gor");clearTimeout(tid);tid=setTimeout(()=>$("durum").classList.remove("gor"),2600)}
+function hata(e){console.error(e);durum(e?.code==="23505"?"O güne zaten bir not var":"Olmadı: "+(e.message||e))}
+const rastgeleAd=uz=>`${Date.now()}-${Math.random().toString(36).slice(2,8)}.${uz}`;
+// İki kez basınca silen düğme
+function onayliSil(btn, is){ if(btn.dataset.emin!=="1"){btn.dataset.emin="1";btn.textContent="Emin misin?";setTimeout(()=>{btn.dataset.emin="";btn.textContent="Sil"},3000);return} is(); }
+
+/* giriş */
+async function ac(){
+  const {data:{session}}=await sb.auth.getSession();
+  $("girisKutu").hidden=!!session; $("panel").hidden=!session;
+  if(session) Promise.all([bebek(),notlar(),fotolar(),muzikler(),videolar()]);
+}
+$("girisForm").addEventListener("submit",async e=>{
+  e.preventDefault(); $("hata").textContent="";
+  const {error}=await sb.auth.signInWithPassword({email:$("eposta").value.trim(),password:$("sifre").value});
+  if(error){$("hata").textContent="E-posta ya da şifre hatalı.";return}
+  ac();
+});
+$("cikis").onclick=async()=>{await sb.auth.signOut();ac()};
+
+/* bebek */
+async function bebek(){
+  const {data,error}=await sb.from("ayarlar").select("ad,dogum").eq("id",1).maybeSingle();
+  if(error) return hata(error);
+  if(!data){durum("Bu e-posta izinli listede değil (kurulum.sql son satır)");return}
+  $("ad").value=data.ad||""; $("dogum").value=data.dogum||""; $("baslik").textContent=data.ad||"Gece Ekranı";
+}
+$("adKaydet").onclick=async()=>{
+  const {error}=await sb.from("ayarlar").upsert({id:1,ad:$("ad").value.trim()||"Bebeğim",dogum:$("dogum").value||null});
+  error?hata(error):(durum("Kaydedildi, TV birkaç dakikada günceller"),bebek());
+};
+
+/* notlar */
+async function notlar(){
+  const {data,error}=await sb.from("notlar").select("id,tarih,metin").order("tarih",{nullsFirst:false}).order("eklendi",{ascending:false}); if(error) return hata(error);
+  const bugun=trBugun();
+  const tarihli=data.filter(x=>x.tarih&&x.tarih>=bugun), havuz=data.filter(x=>!x.tarih);
+  const satir=x=>`<div class="oge"><div class="yazi el">${x.tarih?`<small>${x.tarih===bugun?"Bugün":esc(tarihYaz(x.tarih))}</small>`:""}${esc(x.metin)}</div><button class="sil" data-id="${x.id}">Sil</button></div>`;
+  $("notTarihli").innerHTML=tarihli.length?tarihli.map(satir).join(""):'<p class="bos">Yok</p>';
+  $("notHavuz").innerHTML=havuz.length?havuz.map(satir).join(""):'<p class="bos">Boş</p>';
+}
+$("notEkle").onclick=async()=>{
+  const metin=$("notMetin").value.trim(); if(!metin){durum("Önce notu yaz");return}
+  const {error}=await sb.from("notlar").insert({metin,tarih:$("notTarih").value||null});
+  if(error) return hata(error);
+  $("notMetin").value=""; durum($("notTarih").value?"O gün gösterilecek":"Havuza eklendi"); $("notTarih").value=""; notlar();
+};
+[$("notTarihli"),$("notHavuz")].forEach(k=>k.addEventListener("click",e=>{
+  const b=e.target.closest(".sil"); if(!b) return;
+  onayliSil(b,async()=>{const {error}=await sb.from("notlar").delete().eq("id",b.dataset.id); error?hata(error):(durum("Silindi"),notlar())});
+}));
+
+/* fotoğraflar */
+function kucult(f){return new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(new Error("resim okunamadı")),"image/jpeg",.88);URL.revokeObjectURL(img.src)};img.onerror=()=>no(new Error("resim okunamadı"));img.src=URL.createObjectURL(f)})}
+$("dosya").onchange=async e=>{
+  const fs=[...e.target.files], tarih=$("fotoTarih").value||null; let i=0;
+  if(tarih && fs.length>1) durum("Birden çok fotoğraf aynı güne verildi, o gün aralarından biri çıkar");
+  for(const f of fs){
+    i++; $("fotoDurum").textContent=`${i}/${fs.length} yükleniyor…`;
+    try{
+      const b=await kucult(f), yol=rastgeleAd("jpg");
+      const up=await sb.storage.from("fotograflar").upload(yol,b,{contentType:"image/jpeg"}); if(up.error) throw up.error;
+      const ins=await sb.from("fotograflar").insert({yol,tarih}); if(ins.error) throw ins.error;
+    }catch(err){hata(err)}
+  }
+  $("fotoDurum").textContent=""; e.target.value=""; $("fotoTarih").value=""; durum(tarih?"O gün gösterilecek":"Havuza eklendi"); fotolar();
+};
+async function fotolar(){
+  const {data,error}=await sb.from("fotograflar").select("id,yol,tarih").order("eklendi",{ascending:false}); if(error) return hata(error);
+  const bugun=trBugun();
+  const imz=data.length?await sb.storage.from("fotograflar").createSignedUrls(data.map(x=>x.yol),3600):{data:[]};
+  const url=Object.fromEntries((imz.data||[]).map(x=>[x.path,x.signedUrl]));
+  const kart=x=>`<div class="foto"><img src="${esc(url[x.yol]||"")}" alt="" loading="lazy">${x.tarih?`<span class="etiket">${x.tarih===bugun?"Bugün":esc(tarihYaz(x.tarih).replace(/ \d{4}$/,""))}</span>`:""}<button class="sil" data-id="${x.id}" data-yol="${esc(x.yol)}">Sil</button></div>`;
+  const tarihli=data.filter(x=>x.tarih&&x.tarih>=bugun).sort((a,b)=>a.tarih<b.tarih?-1:1), havuz=data.filter(x=>!x.tarih);
+  $("fotoTarihli").innerHTML=tarihli.length?tarihli.map(kart).join(""):'<p class="bos">Yok</p>';
+  $("fotoHavuz").innerHTML=havuz.length?havuz.map(kart).join(""):'<p class="bos">Boş</p>';
+}
+[$("fotoTarihli"),$("fotoHavuz")].forEach(k=>k.addEventListener("click",e=>{
+  const b=e.target.closest(".sil"); if(!b) return;
+  onayliSil(b,async()=>{
+    const s=await sb.storage.from("fotograflar").remove([b.dataset.yol]); if(s.error) return hata(s.error);
+    const {error}=await sb.from("fotograflar").delete().eq("id",b.dataset.id); error?hata(error):(durum("Silindi"),fotolar());
+  });
+}));
+
+/* müzik */
+$("mListe").onchange=muzikler;
+$("mDosya").onchange=async e=>{
+  const fs=[...e.target.files], liste=$("mListe").value; let i=0;
+  for(const f of fs){
+    i++; $("mDurum").textContent=`${i}/${fs.length} yükleniyor… (${f.name})`;
+    if(f.size>45*1024*1024){durum(f.name+" çok büyük (45 MB üstü)");continue}
+    try{
+      const uz=(f.name.split(".").pop()||"mp3").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp3", yol=`${liste}/${rastgeleAd(uz)}`;
+      const up=await sb.storage.from("muzik").upload(yol,f,{contentType:f.type||"audio/mpeg"}); if(up.error) throw up.error;
+      const ad=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim();
+      const ins=await sb.from("muzik").insert({liste,yol,ad}); if(ins.error) throw ins.error;
+    }catch(err){hata(err)}
+  }
+  $("mDurum").textContent=""; e.target.value=""; durum("Şarkılar eklendi"); muzikler();
+};
+async function muzikler(){
+  const {data,error}=await sb.from("muzik").select("id,yol,ad").eq("liste",$("mListe").value).order("eklendi"); if(error) return hata(error);
+  $("muzikler").innerHTML=data.length?data.map(x=>`<div class="oge"><div class="yazi">♪ ${esc(x.ad)}</div><button class="sil" data-id="${x.id}" data-yol="${esc(x.yol)}">Sil</button></div>`).join(""):'<p class="bos">Bu listede şarkı yok. TV bu liste seçiliyken sadece doğa sesini çalar.</p>';
+}
+$("muzikler").addEventListener("click",e=>{
+  const b=e.target.closest(".sil"); if(!b) return;
+  onayliSil(b,async()=>{
+    const s=await sb.storage.from("muzik").remove([b.dataset.yol]); if(s.error) return hata(s.error);
+    const {error}=await sb.from("muzik").delete().eq("id",b.dataset.id); error?hata(error):(durum("Silindi"),muzikler());
+  });
+});
+
+/* görüntüler */
+async function videolar(){
+  const {data,error}=await sb.from("videolar").select("id,youtube_id").eq("liste",$("vListe").value).order("sira"); if(error) return hata(error);
+  $("videolar").innerHTML=data.length?data.map(v=>`<div class="oge"><a class="yazi" style="color:var(--ink)" href="https://youtu.be/${esc(v.youtube_id)}" target="_blank" rel="noopener">youtu.be/${esc(v.youtube_id)}</a><button class="sil" data-id="${v.id}">Sil</button></div>`).join(""):'<p class="bos">Boş, TV hazır listeyi kullanır.</p>';
+}
+$("vListe").onchange=videolar;
+$("vEkle").onclick=async()=>{
+  const id=($("vLink").value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
+  if(!id){durum("Geçerli bir YouTube linki değil");return}
+  const {error}=await sb.from("videolar").insert({liste:$("vListe").value,youtube_id:id,sira:Math.floor(Date.now()/1000)%1e9});
+  error?hata(error):($("vLink").value="",durum("Eklendi"),videolar());
+};
+$("videolar").addEventListener("click",e=>{
+  const b=e.target.closest(".sil"); if(!b) return;
+  onayliSil(b,async()=>{const {error}=await sb.from("videolar").delete().eq("id",b.dataset.id); error?hata(error):(durum("Silindi"),videolar())});
+});
+
+ac();
+}
+</script>
+</body>
+</html>

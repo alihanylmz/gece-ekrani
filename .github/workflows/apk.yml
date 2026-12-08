@@ -1,0 +1,28 @@
+name: TV uygulamasını derle
+
+on:
+  push:
+    paths: ["android/**", ".github/workflows/apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Derle
+        run: gradle -p android assembleDebug --no-daemon
+      - name: Adını düzelt
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk gece-ekrani.apk
+      - name: Yayınla
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="tv-${{ github.run_number }}"
+          gh release create "$TAG" gece-ekrani.apk --title "TV uygulaması $TAG" --notes "Vestel / Android TV için. İndirme adresi her zaman: https://github.com/${{ github.repository }}/releases/latest/download/gece-ekrani.apk" --latest
