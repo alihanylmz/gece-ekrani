@@ -25,6 +25,11 @@ textarea.el{font-family:"Dancing Script",cursive;font-size:22px;min-height:70px;
 input:focus,textarea:focus,select:focus{outline:2px solid var(--gold);border-color:transparent}
 button,.yukle{font:inherit;font-weight:800;border:0;border-radius:999px;padding:10px 20px;background:var(--gold);color:#2a1a10;cursor:pointer;display:inline-block}
 button.ince{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.yukle.ince{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.surpriz{display:block;width:100%;text-align:center;margin-top:12px;padding:14px 20px;font-size:17px;background:linear-gradient(135deg,#ffd9a0,#ffb8a8);color:#2a1a10;box-shadow:0 6px 24px rgba(255,190,160,.25)}
+.tuslar{display:flex;gap:6px;flex-shrink:0}
+button.goster{background:rgba(255,217,160,.14);color:var(--gold);border:1px solid rgba(255,217,160,.4);padding:5px 10px;font-size:14px}
+.foto button.goster{position:absolute;right:6px;top:6px}
 button.sil{background:transparent;color:var(--red);border:1px solid rgba(255,156,143,.4);padding:5px 12px;font-size:13px;font-weight:600}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:520px){.iki{grid-template-columns:1fr}}
@@ -80,7 +85,10 @@ button.sil{background:transparent;color:var(--red);border:1px solid rgba(255,156
     <textarea id="notMetin" class="el" placeholder="Anneciğim, seninle dünya daha sıcak."></textarea>
     <div class="iki">
       <div><label for="notTarih">Belirli bir gün (boş = havuza)</label><input id="notTarih" type="date"></div>
-      <div style="align-self:end"><button id="notEkle" style="width:100%">Notu ekle</button></div>
+      <div style="align-self:end"><button id="notEkle" class="ince" style="width:100%">Notu kaydet</button></div>
+    </div>
+    <button id="notGoster" class="surpriz">✨ TV'de hemen göster</button>
+    <div>
     </div>
     <h3>Tarihli notlar</h3><div class="liste" id="notTarihli"></div>
     <h3>Havuz</h3><div class="liste" id="notHavuz"></div>
@@ -91,7 +99,11 @@ button.sil{background:transparent;color:var(--red);border:1px solid rgba(255,156
     <h2>Fotoğraflar</h2>
     <div class="iki">
       <div><label for="fotoTarih">Belirli bir gün (boş = havuza)</label><input id="fotoTarih" type="date"></div>
-      <div style="align-self:end"><label class="yukle" for="dosya" style="text-align:center;width:100%;margin:0;color:#2a1a10">Fotoğraf seç ve yükle</label></div>
+      <div style="align-self:end"><label class="yukle ince" for="dosya" style="text-align:center;width:100%;margin:0">Fotoğraf seç ve yükle</label></div>
+    </div>
+    <label class="yukle surpriz" for="dosyaGoster" style="margin-top:12px">✨ Fotoğraf seç, TV'de hemen göster</label>
+    <input id="dosyaGoster" type="file" accept="image/*" hidden>
+    <div>
     </div>
     <input id="dosya" type="file" accept="image/*" multiple hidden>
     <p class="ac" id="fotoDurum" style="margin-top:8px"></p>
@@ -138,6 +150,21 @@ const tarihYaz=iso=>{const [y,m,d]=iso.split("-").map(Number);return new Intl.Da
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let tid; function durum(m){$("durum").textContent=m;$("durum").classList.add("gor");clearTimeout(tid);tid=setTimeout(()=>$("durum").classList.remove("gor"),2600)}
 function hata(e){console.error(e);durum(e?.code==="23505"?"O güne zaten bir not var":"Olmadı: "+(e.message||e))}
+let notMetinleri={};
+// TV'ye anında ulaşan kanal (sadece aynı hesapla giriş yapmış TV duyar)
+let kanal=null;
+async function kanalHazir(){
+  if(kanal) return kanal;
+  const {data:{user}}=await sb.auth.getUser(); if(!user) throw new Error("Giriş gerekli");
+  const k=sb.channel("gece-"+user.id);
+  await new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error("TV kanalına bağlanılamadı")),10000);
+    k.subscribe(s=>{if(s==="SUBSCRIBED"){clearTimeout(t);ok()}else if(s==="CHANNEL_ERROR"||s==="TIMED_OUT"){clearTimeout(t);no(new Error("TV kanalına bağlanılamadı"))}})});
+  return kanal=k;
+}
+async function tvdeGoster(p){
+  try{ const k=await kanalHazir(); const r=await k.send({type:"broadcast",event:"goster",payload:p}); if(r!=="ok") throw new Error("gönderilemedi"); durum("✨ TV'de gösteriliyor"); }
+  catch(e){ kanal=null; hata(e); }
+}
 const rastgeleAd=uz=>`${Date.now()}-${Math.random().toString(36).slice(2,8)}.${uz}`;
 // İki kez basınca silen düğme
 function onayliSil(btn, is){ if(btn.dataset.emin!=="1"){btn.dataset.emin="1";btn.textContent="Emin misin?";setTimeout(()=>{btn.dataset.emin="";btn.textContent="Sil"},3000);return} is(); }
@@ -173,7 +200,8 @@ async function notlar(){
   const {data,error}=await sb.from("notlar").select("id,tarih,metin").order("tarih",{nullsFirst:false}).order("eklendi",{ascending:false}); if(error) return hata(error);
   const bugun=trBugun();
   const tarihli=data.filter(x=>x.tarih&&x.tarih>=bugun), havuz=data.filter(x=>!x.tarih);
-  const satir=x=>`<div class="oge"><div class="yazi el">${x.tarih?`<small>${x.tarih===bugun?"Bugün":esc(tarihYaz(x.tarih))}</small>`:""}${esc(x.metin)}</div><button class="sil" data-id="${x.id}">Sil</button></div>`;
+  notMetinleri=Object.fromEntries(data.map(x=>[x.id,x.metin]));
+  const satir=x=>`<div class="oge"><div class="yazi el">${x.tarih?`<small>${x.tarih===bugun?"Bugün":esc(tarihYaz(x.tarih))}</small>`:""}${esc(x.metin)}</div><div class="tuslar"><button class="goster" data-id="${x.id}" title="TV'de hemen göster">✨</button><button class="sil" data-id="${x.id}">Sil</button></div></div>`;
   $("notTarihli").innerHTML=tarihli.length?tarihli.map(satir).join(""):'<p class="bos">Yok</p>';
   $("notHavuz").innerHTML=havuz.length?havuz.map(satir).join(""):'<p class="bos">Boş</p>';
 }
@@ -183,7 +211,17 @@ $("notEkle").onclick=async()=>{
   if(error) return hata(error);
   $("notMetin").value=""; durum($("notTarih").value?"O gün gösterilecek":"Havuza eklendi"); $("notTarih").value=""; notlar();
 };
+// Yeni notu kaydet ve TV'de hemen göster (bugün boşsa bugüne, doluysa havuza yazılır)
+$("notGoster").onclick=async()=>{
+  const metin=$("notMetin").value.trim(); if(!metin){durum("Önce notu yaz");return}
+  let r=await sb.from("notlar").insert({metin,tarih:trBugun()});
+  if(r.error?.code==="23505") r=await sb.from("notlar").insert({metin,tarih:null});
+  if(r.error) return hata(r.error);
+  $("notMetin").value=""; $("notTarih").value=""; notlar();
+  tvdeGoster({not:metin});
+};
 [$("notTarihli"),$("notHavuz")].forEach(k=>k.addEventListener("click",e=>{
+  const g=e.target.closest(".goster"); if(g){ tvdeGoster({not:notMetinleri[g.dataset.id]}); return; }
   const b=e.target.closest(".sil"); if(!b) return;
   onayliSil(b,async()=>{const {error}=await sb.from("notlar").delete().eq("id",b.dataset.id); error?hata(error):(durum("Silindi"),notlar())});
 }));
@@ -208,12 +246,25 @@ async function fotolar(){
   const bugun=trBugun();
   const imz=data.length?await sb.storage.from("fotograflar").createSignedUrls(data.map(x=>x.yol),3600):{data:[]};
   const url=Object.fromEntries((imz.data||[]).map(x=>[x.path,x.signedUrl]));
-  const kart=x=>`<div class="foto"><img src="${esc(url[x.yol]||"")}" alt="" loading="lazy">${x.tarih?`<span class="etiket">${x.tarih===bugun?"Bugün":esc(tarihYaz(x.tarih).replace(/ \d{4}$/,""))}</span>`:""}<button class="sil" data-id="${x.id}" data-yol="${esc(x.yol)}">Sil</button></div>`;
+  const kart=x=>`<div class="foto"><img src="${esc(url[x.yol]||"")}" alt="" loading="lazy">${x.tarih?`<span class="etiket">${x.tarih===bugun?"Bugün":esc(tarihYaz(x.tarih).replace(/ \d{4}$/,""))}</span>`:""}<button class="goster" data-yol="${esc(x.yol)}" title="TV'de hemen göster">✨</button><button class="sil" data-id="${x.id}" data-yol="${esc(x.yol)}">Sil</button></div>`;
   const tarihli=data.filter(x=>x.tarih&&x.tarih>=bugun).sort((a,b)=>a.tarih<b.tarih?-1:1), havuz=data.filter(x=>!x.tarih);
   $("fotoTarihli").innerHTML=tarihli.length?tarihli.map(kart).join(""):'<p class="bos">Yok</p>';
   $("fotoHavuz").innerHTML=havuz.length?havuz.map(kart).join(""):'<p class="bos">Boş</p>';
 }
+// Fotoğrafı yükle ve TV'de hemen göster
+$("dosyaGoster").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  $("fotoDurum").textContent="Yükleniyor…";
+  try{
+    const b=await kucult(f), yol=rastgeleAd("jpg");
+    const up=await sb.storage.from("fotograflar").upload(yol,b,{contentType:"image/jpeg"}); if(up.error) throw up.error;
+    const ins=await sb.from("fotograflar").insert({yol,tarih:trBugun()}); if(ins.error) throw ins.error;
+    $("fotoDurum").textContent=""; e.target.value=""; fotolar();
+    tvdeGoster({yol});
+  }catch(err){$("fotoDurum").textContent="";hata(err)}
+};
 [$("fotoTarihli"),$("fotoHavuz")].forEach(k=>k.addEventListener("click",e=>{
+  const g=e.target.closest(".goster"); if(g){ tvdeGoster({yol:g.dataset.yol}); return; }
   const b=e.target.closest(".sil"); if(!b) return;
   onayliSil(b,async()=>{
     const s=await sb.storage.from("fotograflar").remove([b.dataset.yol]); if(s.error) return hata(s.error);

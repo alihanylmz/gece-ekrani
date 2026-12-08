@@ -58,7 +58,19 @@ body.ayar,body.giris{cursor:default}
 #ayar h2{font-size:24px;margin-bottom:4px}
 #ayar label{display:block;font-size:14px;color:var(--soft);margin:14px 0 6px}
 #ayar select,#ayar input{width:100%;font:inherit;font-size:18px;color:var(--ink);background:#0e0b12;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-#ayar select:focus,#ayar input:focus,#ayar button:focus{outline:3px solid var(--gold)}
+#ayar select:focus,#ayar input:focus,#ayar button:focus{outline:3px solid var(--gold);outline-offset:2px}
+#ayar .sat>div:focus-within label{color:var(--gold)}
+#ayar label b{float:right;color:var(--ink);font-weight:800}
+#ayar input[type=range]{accent-color:var(--gold);height:44px;padding:0 12px}
+/* sürpriz: ortada büyük foto + not */
+#surpriz{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(20,12,26,.55),rgba(0,0,0,.85));opacity:0;pointer-events:none;transition:opacity 2s}
+#surpriz.gor{opacity:1}
+#surpriz .ic{text-align:center;max-width:70vw;transform:scale(.92);transition:transform 2.5s cubic-bezier(.2,.8,.2,1)}
+#surpriz.gor .ic{transform:scale(1)}
+#surpriz img{max-height:62vh;max-width:60vw;border-radius:2vw;box-shadow:0 0 0 .4vw rgba(255,217,160,.5),0 3vw 8vw rgba(0,0,0,.6);display:block;margin:0 auto}
+#surpriz p{font-family:"Dancing Script",cursive;font-size:clamp(32px,3.6vw,88px);line-height:1.15;color:var(--ink);margin-top:2.4vh;text-shadow:0 .3vw 1.5vw rgba(0,0,0,.6)}
+#surpriz small{display:block;font-family:Nunito;color:var(--gold);font-size:clamp(14px,1.1vw,26px);margin-top:1vh;letter-spacing:.05em}
+#kart.parla{box-shadow:0 0 0 .3vw rgba(255,217,160,.7),0 0 4vw rgba(255,217,160,.45)}
 #ayar .sat{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #ayar .alt{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 #ayar .alt .dugme{font-size:16px;padding:.7em 1.4em}
@@ -73,6 +85,7 @@ body.ayar,body.giris{cursor:default}
 <div id="perde"></div>
 <div id="golge"></div>
 <div id="karart"></div>
+<div id="surpriz"><div class="ic"><img alt="" hidden><p></p><small></small></div></div>
 <audio id="muzik" preload="auto"></audio>
 
 <aside id="kart">
@@ -110,8 +123,8 @@ body.ayar,body.giris{cursor:default}
       <div><label for="muzikListe">Müzik</label><select id="muzikListe"><option value="">Kapalı (sadece doğa sesi)</option><option value="ninni">Ninni</option><option value="klasik">Klasik</option><option value="caz">Caz</option></select></div>
     </div>
     <div class="sat">
-      <div><label for="dogaSes">Doğa sesi (şömine, yağmur)</label><input type="range" id="dogaSes" min="0" max="100" step="5"></div>
-      <div><label for="muzikSes">Müzik sesi</label><input type="range" id="muzikSes" min="0" max="100" step="5"></div>
+      <div><label for="dogaSes">Doğa sesi <b id="dogaSesYaz"></b></label><input type="range" id="dogaSes" min="0" max="100" step="5"></div>
+      <div><label for="muzikSes">Müzik sesi <b id="muzikSesYaz"></b></label><input type="range" id="muzikSes" min="0" max="100" step="5"></div>
     </div>
     <div class="sat">
       <div><label for="muzikSure">Müzik ne zaman sussun?</label><select id="muzikSure"><option value="0">Hiç susmasın</option><option value="30">30 dk sonra</option><option value="45">45 dk sonra</option><option value="60">60 dk sonra</option><option value="90">90 dk sonra</option></select></div>
@@ -127,7 +140,7 @@ body.ayar,body.giris{cursor:default}
       <button class="dugme ikinci" id="sonraki">Sıradaki görüntü</button>
       <button class="dugme" id="kaydet">Kaydet</button>
     </div>
-    <div class="ipucu">Kumanda: OK/Menü = ayarlar · ▶ = sıradaki şarkı · ◀ = sıradaki görüntü · ▲▼ = müzik sesi · Yeşil = kart · Sarı = karart</div>
+    <div class="ipucu">Bu ekranda: ▲▼ ayarlar arasında gez · ◀▶ değiştir · OK seç · Geri kapat<br>İzlerken: OK/Menü ayarlar · ▶ sıradaki şarkı · ◀ sıradaki görüntü · ▲▼ ses · Yeşil kart · Sarı karart</div>
   </div>
 </div>
 
@@ -135,7 +148,7 @@ body.ayar,body.giris{cursor:default}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <script>
 {
-const SURUM = "3.0.0";
+const SURUM = "3.1.0";
 const $ = id => document.getElementById(id);
 const TV = new URLSearchParams(location.search).has("tv");
 
@@ -192,7 +205,7 @@ async function veriCek(){
   const [a,n,f,v,m] = await Promise.all([
     sb.from("ayarlar").select("ad,dogum").eq("id",1).maybeSingle(),
     sb.from("notlar").select("tarih,metin").or(`tarih.is.null,tarih.eq.${bugun}`),
-    sb.from("fotograflar").select("yol,tarih").or(`tarih.is.null,tarih.eq.${bugun}`),
+    sb.from("fotograflar").select("yol,tarih").or(`tarih.is.null,tarih.eq.${bugun}`).order("eklendi",{ascending:false}),
     sb.from("videolar").select("liste,youtube_id,sira").order("sira"),
     sb.from("muzik").select("liste,yol,ad").order("eklendi")
   ]);
@@ -218,17 +231,47 @@ function kart(){
     $("gun").textContent = g + " günlük";
     $("gunAlt").textContent = g < 60 ? (hafta+1) + ". haftası" : ay + " aylık";
   } else { $("gun").textContent=""; $("gunAlt").textContent=""; }
-  $("not").textContent = (d.gun===bugun && d.not) || gununSecimi(HAZIR_SOZ, bugun, 11);
+  const an = L.al("anlik",{}); const anBugun = an.gun===bugun;      // telefondan "hemen göster" ile gelen sürpriz, gün boyu kalır
+  $("not").textContent = (anBugun && an.not) || (d.gun===bugun && d.not) || gununSecimi(HAZIR_SOZ, bugun, 11);
   $("imza").textContent = d.ad ? d.ad + "'dan annesine" : "annesine";
-  const kutu = $("foto");
-  if(d.foto && d.gun===bugun && kutu.dataset.src!==d.foto){
-    kutu.dataset.src=d.foto; const img=new Image(); img.alt="";
+  const kutu = $("foto"), foto = (anBugun && an.foto) || (d.gun===bugun && d.foto);
+  if(foto && kutu.dataset.src!==foto){
+    kutu.dataset.src=foto; const img=new Image(); img.alt="";
     img.onload=()=>{kutu.querySelectorAll("img,.bos").forEach(x=>x.remove());kutu.append(img);requestAnimationFrame(()=>img.classList.add("gor"))};
-    img.src=d.foto;
+    img.src=foto;
   }
   $("kart").classList.toggle("gizli", !+tv.kart);
 }
 async function yenile(){ try{ await veriCek(); }catch(e){ console.warn(e); } kart(); }
+
+/* --- SÜRPRİZ: telefondan "TV'de hemen göster" basılınca ortada büyük açılır --- */
+let surprizT=null, kanal=null;
+async function kanalAc(){
+  if(!sb || kanal) return;
+  const {data:{user}} = await sb.auth.getUser(); if(!user) return;
+  kanal = sb.channel("gece-"+user.id).on("broadcast",{event:"goster"},({payload})=>surprizGeldi(payload||{})).subscribe();
+}
+async function surprizGeldi(p){
+  const bugun=trBugun(), an=L.al("anlik",{}), yeni = an.gun===bugun ? {...an} : {gun:bugun};
+  if(p.not) yeni.not = String(p.not).slice(0,400);
+  if(p.yol){ const s=await sb.storage.from("fotograflar").createSignedUrl(String(p.yol),60*60*36); if(s.data?.signedUrl) yeni.foto=s.data.signedUrl; }
+  L.yaz("anlik",yeni);
+  const img=$("surpriz").querySelector("img");
+  const goster=()=>{
+    $("surpriz").querySelector("p").textContent = p.not ? yeni.not : "";
+    $("surpriz").querySelector("small").textContent = (veri?.ad ? veri.ad+"'dan " : "") + "annesine";
+    $("karart").style.opacity=0;                                   // ekran karartılmışsa açılsın
+    $("surpriz").classList.add("gor");
+    clearTimeout(surprizT); surprizT=setTimeout(surprizKapat, 30000);
+  };
+  if(p.yol && yeni.foto){ img.hidden=false; img.onload=goster; img.onerror=()=>{img.hidden=true;goster()}; img.src=yeni.foto; }
+  else { img.hidden=true; goster(); }
+}
+function surprizKapat(){
+  clearTimeout(surprizT); $("surpriz").classList.remove("gor");
+  kart(); $("kart").classList.add("parla"); setTimeout(()=>$("kart").classList.remove("parla"),12000);
+  karartZamanla();
+}
 
 const saat=()=>$("saat").textContent=new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit"}).format(new Date());
 setInterval(saat,15000); saat();
@@ -309,6 +352,7 @@ async function acilis(){
   await yenile();
   $("basYazi").textContent="İyi geceler, minik ay";
   $("basDugmeler").hidden=false; $("basla").focus();
+  kanalAc();
   if(TV) setTimeout(basla, 1500);
 }
 $("girisForm").addEventListener("submit", async e=>{
@@ -323,7 +367,28 @@ function karartZamanla(){clearTimeout(kt);$("karart").style.opacity=0;if(+tv.uyk
 
 /* --- TV ayarları --- */
 const alanlar={goruntu:"goruntu",muzik:"muzikListe",dogaSes:"dogaSes",muzikSes:"muzikSes",muzikSure:"muzikSure",sure:"sure",kart:"kartGor",uyku:"uyku"};
-function ayarAc(){ document.body.classList.add("ayar"); for(const [k,id] of Object.entries(alanlar)) $(id).value=tv[k]; $("ayar").hidden=false; $("goruntu").focus(); }
+function sesYaz(){ $("dogaSesYaz").textContent=$("dogaSes").value; $("muzikSesYaz").textContent=$("muzikSes").value; }
+function ayarAc(){ document.body.classList.add("ayar"); for(const [k,id] of Object.entries(alanlar)) $(id).value=tv[k]; sesYaz(); $("ayar").hidden=false; $("goruntu").focus(); }
+// Ses çubuğunu oynatırken hemen duyulsun
+$("dogaSes").addEventListener("input",()=>{ sesYaz(); player?.setVolume(+$("dogaSes").value); });
+$("muzikSes").addEventListener("input",()=>{ sesYaz(); if(!au.paused){ clearInterval(solT); au.volume=$("muzikSes").value/100; } });
+// Kumandayla gezinme: ▲▼ ayarlar arasında, ◀▶ değeri değiştirir
+function ayarTusu(e){
+  const k=e.key, el=document.activeElement;
+  const sira=[...$("ayar").querySelectorAll("select,input,button")];
+  let i=sira.indexOf(el);
+  if(k==="ArrowDown"||k==="ArrowUp"){
+    e.preventDefault();
+    i = i<0 ? 0 : Math.max(0,Math.min(sira.length-1, i+(k==="ArrowDown"?1:-1)));
+    sira[i].focus(); sira[i].scrollIntoView({block:"nearest"}); return;
+  }
+  if(k==="ArrowLeft"||k==="ArrowRight"){
+    const yon = k==="ArrowRight"?1:-1;
+    if(el?.type==="range"){ e.preventDefault(); el.value=Math.max(0,Math.min(100,+el.value+yon*5)); el.dispatchEvent(new Event("input")); }
+    else if(el?.tagName==="SELECT"){ e.preventDefault(); el.selectedIndex=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+yon)); }
+    else if(el?.tagName==="BUTTON"){ e.preventDefault(); const b=[...$("ayar").querySelectorAll("button")], j=b.indexOf(el); b[Math.max(0,Math.min(b.length-1,j+yon))].focus(); }
+  }
+}
 function ayarKapa(){$("ayar").hidden=true;document.body.classList.remove("ayar")}
 $("sonraki").onclick=()=>{ayarKapa();goruntuDegistir()};
 $("sonrakiSarki").onclick=()=>{ayarKapa();siradakiSarki()};
@@ -339,7 +404,8 @@ $("kaydet").onclick=()=>{
 /* --- kumanda --- */
 document.addEventListener("keydown",e=>{
   const k=e.key;
-  if(!$("ayar").hidden){ if(k==="Escape"||k==="GoBack"||k==="BrowserBack"){e.preventDefault();ayarKapa()} return; }
+  if(!$("ayar").hidden){ if(k==="Escape"||k==="GoBack"||k==="BrowserBack"){e.preventDefault();ayarKapa()} else ayarTusu(e); return; }
+  if($("surpriz").classList.contains("gor")){ e.preventDefault(); surprizKapat(); return; }
   if(!$("bas").hidden) return;
   if(k==="a"||k==="A"||k==="m"||k==="ContextMenu"||k==="Enter"){e.preventDefault();ayarAc()}
   else if(k==="ArrowRight"||k==="MediaTrackNext"){siradakiSarki()}
