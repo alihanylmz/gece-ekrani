@@ -1,0 +1,39 @@
+name: Hazır müzikleri indir
+
+# docs/muzik/kaynaklar.json içindeki telifsiz kayıtları Wikimedia Commons'tan indirip siteye ekler.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["docs/muzik/kaynaklar.json"]
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  indir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: İndir
+        run: |
+          cd docs
+          node -e '
+          const fs=require("fs");const k=JSON.parse(fs.readFileSync("muzik/kaynaklar.json","utf8"));
+          (async()=>{for(const x of k){
+            if(fs.existsSync(x.dosya)&&fs.statSync(x.dosya).size>100000){console.log("var",x.dosya);continue}
+            for(let d=0;d<6;d++){
+              const r=await fetch(x.kaynak,{headers:{"User-Agent":"gece-ekrani/1.0 (https://github.com/'"$GITHUB_REPOSITORY"')"}});
+              if(r.ok){fs.writeFileSync(x.dosya,Buffer.from(await r.arrayBuffer()));console.log("ok",x.dosya,x.ad);break}
+              console.log(r.status,"tekrar",x.ad);await new Promise(s=>setTimeout(s,20000*(d+1)))}
+            await new Promise(s=>setTimeout(s,4000))}})()'
+      - name: Kaydet
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/muzik
+          git diff --cached --quiet && exit 0
+          git commit -m "Hazır müzikler eklendi"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
